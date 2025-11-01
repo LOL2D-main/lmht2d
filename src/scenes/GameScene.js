@@ -3,35 +3,21 @@ import { Scene } from '../managers/SceneManager.js';
 import DomUtils from '../utils/dom.utils.js';
 import MenuScene from './MenuScene.js';
 
-let drawAnalys, checkUpdateAnalys, realUpdateAnalys, previousTime;
-
 export default class GameScene extends Scene {
   setup() {
     this.dom = document.querySelector('#game-scene');
-    this.statsContainer = document.querySelector('#stats');
-
-    drawAnalys = new Stats();
-    drawAnalys.showPanel(0); // 0: fps, 1: ms, 2: mb, 3+: custom
-    drawAnalys.dom.style.cssText = '';
-    drawAnalys.dom.title = 'Draw time';
-    this.statsContainer.appendChild(drawAnalys.dom);
-
-    realUpdateAnalys = new Stats();
-    realUpdateAnalys.showPanel(0);
-    realUpdateAnalys.dom.style.cssText = '';
-    realUpdateAnalys.dom.title = 'Update time';
-    this.statsContainer.appendChild(realUpdateAnalys.dom);
-
-    checkUpdateAnalys = new Stats();
-    checkUpdateAnalys.showPanel(0);
-    checkUpdateAnalys.dom.style.cssText = '';
-    checkUpdateAnalys.dom.title = 'Check update time';
-    this.statsContainer.appendChild(checkUpdateAnalys.dom);
   }
 
-  enter() {
-    this.dom.style.display = 'block';
+  enter(params = {}) {
+    this.roomId = params.roomId;
+    this.playerName = params.playerName || localStorage.getItem("displayName") || "Guest";
+    this.isHost = params.isHost;
 
+    // Ẩn avatar profile khi vào game
+    const profileDiv = document.getElementById("profile-info");
+    if (profileDiv) profileDiv.style.display = "none";
+
+    this.dom.style.display = 'block';
     this.canvas = createCanvas(windowWidth, windowHeight).parent('game-scene');
     DomUtils.preventRightClick(this.canvas.elt);
 
@@ -45,53 +31,49 @@ export default class GameScene extends Scene {
     this.startGame();
   }
 
-  startGame() {
+ startGame() {
     this.game = new Game();
-    previousTime = performance.now();
-    requestAnimationFrame(this.updateLoop.bind(this));
-  }
+    this.game.matchTime = 0;
+    this.game.sceneManager = this.sceneManager;
 
-  stopGame() {
-    cancelAnimationFrame(this.animationFrameId);
-    this.game.destroy();
-    this.game = null;
-  }
+    // Nếu player có tên (đăng nhập)
+    if (this.playerName && this.playerName !== 'Guest') {
+        this.game.player.nameTag = this.playerName;
+    }
+
+    // 🔥 Chỉ tăng máu cho player local
+    this.game.player.stats.maxHealth.baseValue = 9999999; // Máu tối đa
+    this.game.player.stats.health.baseValue = 9999999;    // Máu hiện tại = full
+
+    this.updateLoop();
+}
 
   updateLoop() {
     if (!this.game) return;
 
-    let currentTime = performance.now();
-    const elapsedTime = currentTime - previousTime;
-    const interval = 1000 / this.game.fps;
-    checkUpdateAnalys.begin();
-    if (elapsedTime > interval) {
-      previousTime = currentTime - (elapsedTime % interval);
-
-      // let _elapsedTime = Math.min(elapsedTime, 100);
-      // let _updateCount = Math.floor(_elapsedTime / interval);
-      // for (let i = 0; i < _updateCount; i++) {
-      realUpdateAnalys.begin();
-      this.game.update();
-      realUpdateAnalys.end();
-      // }
-    }
-    checkUpdateAnalys.end();
-
-    setTimeout(() => {
-      this.updateLoop();
-    }, interval / 2);
-
-    // this.animationFrameId = requestAnimationFrame(this.updateLoop.bind(this));
-  }
-
-  draw() {
-    drawAnalys.begin();
+    this.game.update();
     this.game.draw();
-    drawAnalys.end();
+
+    // Vẽ tên người chơi ngay trên thanh máu
+    if (this.game.player) {
+      push();
+      textAlign(CENTER);
+      textSize(14);
+      stroke(0);
+      strokeWeight(3);
+      fill(255);
+      text(
+        this.game.player.nameTag || "",
+        this.game.player.x, 
+        this.game.player.y - (this.game.player.height / 2) - 30
+      );
+      pop();
+    }
+
+    requestAnimationFrame(this.updateLoop.bind(this));
   }
 
   keyPressed() {
-    // ESC
     if (keyCode === 27) {
       this.sceneManager.showScene(MenuScene);
     }
@@ -99,13 +81,17 @@ export default class GameScene extends Scene {
   }
 
   exit() {
-    this.stopGame();
     this.dom.style.display = 'none';
     this.canvas.remove();
+    this.game = null;
+
+    // Khi thoát game → hiện lại profile
+    const profileDiv = document.getElementById("profile-info");
+    if (profileDiv) profileDiv.style.display = "flex";
   }
 
   windowResized() {
-    this.game.resize(windowWidth, windowHeight);
+    this.game?.resize(windowWidth, windowHeight);
     resizeCanvas(windowWidth, windowHeight, true);
   }
 }

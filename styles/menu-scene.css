@@ -11,17 +11,14 @@
 }
 
 #menu-scene .background {
-    position: fixed;
+    position: absolute;
     top: 0;
     left: 0;
-    width: 100vw;
-    height: 100vh;
+    width: 100%;
+    height: 100%;
     background-size: cover;
     background-position: center;
-    background-repeat: no-repeat;
-    filter: blur(5px) brightness(0.5);
-
-    transition: background-image 0.5s ease-in-out;
+    z-index: -1; /* Cho menu nằm trên */
 }
 
 #menu-scene button {
@@ -53,7 +50,14 @@
     background: #1e2328;
     border-image: linear-gradient(#08abac, #01698b) 1;
     transition: all ease .5s;
+
+  width: 250px; /* cố định chiều rộng */
+  height: 50px; /* cố định chiều cao */
+  margin: 10px auto; /* thu hẹp khoảng cách giữa các nút */
+  display: block;
 }
+
+
 
 .hextech-btn:hover {
     background-image: url(https://cdn.jsdelivr.net/gh/pxlucasf/hextech-css@master/dist/img/btn.jpg);
@@ -63,6 +67,42 @@
     border: 3px solid rgba(192, 252, 253, .75);
     cursor: pointer
 }
+#login-btn {
+
+  padding: 6px 12px;
+  background: rgba(0,0,0,0.6);
+  border: 2px solid gold;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: 0.3s;
+}
+#login-btn:hover {
+
+  background: gold;
+  color: black;
+}
+
+#user-info {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#user-avatar img {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+
+.hidden {
+  display: none;
+}
+
 
 .shiny {
     display: block;
@@ -137,3 +177,94 @@
         1px 25px 35px rgba(16, 16, 16, 0.2),
         1px 30px 60px rgba(16, 16, 16, 0.4);
 }
+/* Popup nhập ID phòng */
+#join-popup {
+    position: fixed;
+    top: 15550;
+    left: 100000;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    align-items: center; /* căn giữa theo chiều dọc */
+    justify-content: center; /* căn giữa theo chiều ngang */
+    z-index: 999999999999999999;
+}
+
+
+
+#join-popup.hidden {
+    display: none;
+}
+
+#join-popup .popup-content {
+    background: #1e2328;
+    padding: 20px;
+    border: 2px solid #08abac;
+    border-radius: 10px;
+    color: #fff;
+    text-align: center;
+    min-width: 300px;
+}
+
+#join-popup h2 {
+    color: #f0e6d2;
+    margin-bottom: 15px;
+}
+
+#join-popup input {
+    width: 100%;
+    padding: 8px;
+    font-size: 16px;
+    text-align: center;
+    border: none;
+    margin-bottom: 10px;
+}
+
+#join-popup button {
+    margin-top: 10px;
+}
+/* Nút trong popup */
+#join-popup button {
+    text-transform: uppercase;
+    font-size: 16px;
+    color: #f0e6d2;
+    padding: .5rem 1.5rem;
+
+    border: 3px solid transparent;
+    background: #1e2328;
+    border-image: linear-gradient(#08abac, #01698b) 1;
+    transition: all ease .4s;
+
+    margin: 5px;
+    display: inline-block;
+}
+
+#join-popup button:hover {
+    background-image: url(https://cdn.jsdelivr.net/gh/pxlucasf/hextech-css@master/dist/img/btn.jpg);
+    background-position: center center;
+    background-size: cover;
+    box-shadow: 0 0 10px 4px rgba(192, 252, 253, .4),
+                inset 0 0 5px 2px rgba(192, 252, 253, .3);
+    border: 3px solid rgba(192, 252, 253, .75);
+    cursor: pointer;
+}
+
+/* Ô nhập ID */
+#join-popup input {
+    width: 70%;
+    padding: 8px;
+    font-size: 20px;
+    text-align: center;
+    border: 2px solid #08abac;
+    border-radius: 5px;
+    background-color: #0a0e14;
+    color: #f0e6d2;
+    margin-bottom: 15px;
+}
+
+#join-popup input:focus {
+    outline: none;
+    box-shadow: 0 0 10px rgba(8, 171, 172, 0.7);
+}
+

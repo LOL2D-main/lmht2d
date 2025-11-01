@@ -4,6 +4,8 @@ import * as AllSpells from '../gameObject/spells/index.js';
 import { SpellGroups } from '../preset.js';
 import AssetManager from '../../managers/AssetManager.js';
 import AIChampion from '../gameObject/attackableUnits/AIChampion.js';
+import MenuScene from '../../scenes/MenuScene.js';
+
 
 export default class InGameHUD {
   constructor(game) {
@@ -23,6 +25,13 @@ export default class InGameHUD {
           stats: {},
           spells: [],
           buffs: [],
+          kills: 0,
+          deaths: 0,
+          assists: 0,
+          matchTime: '00:00',
+          showMenu: false,
+
+
 
           oneForAll: false,
           cloneMySpell: false,
@@ -70,52 +79,73 @@ export default class InGameHUD {
         };
       },
       methods: {
-        pick(spell) {
-          const bots = this.game.objectManager.objects.filter(o => o instanceof AIChampion);
+        
+pick(spell) {
+  const bots = this.game.objectManager.objects.filter(o => o instanceof AIChampion);
 
-          if (this.oneForAll) {
-            this.game.player.spells = this.game.player.spells.map(
-              () => new spell.spellClass(toRaw(this.game.player))
-            );
-            bots.forEach(bot => {
-              bot._respawnWithNewPreset = false;
-              bot.spells = bot.spells.map(() => new spell.spellClass(toRaw(bot)));
-            });
-          } else if (
-            this.spellIndexToSwap >= 0 &&
-            this.spellIndexToSwap <= this.game.player.spells.length
-          ) {
-            let spellInstance = new spell.spellClass(toRaw(this.game.player));
-            this.game.player.spells[this.spellIndexToSwap] = spellInstance;
+  if (this.oneForAll) {
+    this.game.player.spells = this.game.player.spells.map(
+      () => new spell.spellClass(toRaw(this.game.player))
+    );
+    bots.forEach(bot => {
+      bot._respawnWithNewPreset = false;
+      bot.spells = bot.spells.map(() => new spell.spellClass(toRaw(bot)));
+    });
+  } else if (
+    this.spellIndexToSwap >= 0 &&
+    this.spellIndexToSwap <= this.game.player.spells.length
+  ) {
+    let spellInstance = new spell.spellClass(toRaw(this.game.player));
+    this.game.player.spells[this.spellIndexToSwap] = spellInstance;
 
-            bots.forEach(bot => {
-              if (this.cloneMySpell) {
-                bot._respawnWithNewPreset = false;
-                let spellInstance = new spell.spellClass(toRaw(bot));
-                bot.spells[this.spellIndexToSwap] = spellInstance;
-              } else {
-                bot._respawnWithNewPreset = true;
-              }
-            });
-          }
-          this.showSpellsPicker = false;
-          this.game.unpause();
+    // Gán lại $game vào globalProperties nếu có
+    if (this.$game) {
+      this.$game = this.game;
+    } else if (this.$root) {
+      this.$root.$game = this.game;
+    }
 
-          this.spellHover = null;
-        },
-        changeSpell(index) {
-          this.spellIndexToSwap = index;
-          this.showSpellsPicker = !this.showSpellsPicker;
+    bots.forEach(bot => {
+      if (this.cloneMySpell) {
+        bot._respawnWithNewPreset = false;
+        let spellInstance = new spell.spellClass(toRaw(bot));
+        bot.spells[this.spellIndexToSwap] = spellInstance;
+      } else {
+        bot._respawnWithNewPreset = true;
+      }
+    });
+  }
 
-          if (this.showSpellsPicker) this.game.pause();
-          else this.game.unpause();
+  this.showSpellsPicker = false;
+  this.game.unpause();
+  this.spellHover = null;
+  },
 
-          this.spellHover = null;
-        },
-        closeSpellPicker() {
-          this.showSpellsPicker = false;
-          this.game.unpause();
-        },
+changeSpell(index) {
+    if (this.game?.oneForAll) return; // chặn menu
+
+    this.spellIndexToSwap = index;
+    this.showSpellsPicker = !this.showSpellsPicker;
+
+    if (this.showSpellsPicker) {
+        this.game.pause();
+    } else {
+        this.game.unpause();
+    }
+
+    this.spellHover = null;
+},
+
+
+
+closeSpellPicker() {
+    // Nếu đang ở chế độ One For All → không cần làm gì
+    if (this.oneForAll) return;
+
+    this.showSpellsPicker = false;
+    this.game.unpause();
+},
+
         mouseover(spellProxy, event) {
           // clearTimeout(this.mouseOutSpellTimeout);
           this.showPreview(spellProxy, true);
@@ -150,6 +180,26 @@ export default class InGameHUD {
             console.error(e);
           }
         },
+toggleMenu() {
+  this.showMenu = !this.showMenu;
+},
+surrender() {
+  try {
+    const sm = this.game?.sceneManager || (this.app && this.app.config && this.app.config.globalProperties?.$game?.sceneManager);
+    if (sm && typeof sm.showScene === 'function') {
+      sm.showScene(MenuScene);
+    } else {
+      // fallback nếu không tìm được sceneManager: reload trang
+      location.reload();
+    }
+  } catch (e) {
+    console.error('Surrender error:', e);
+    location.reload();
+  }
+}
+
+
+
       },
       computed: {
         filteredSpells() {
@@ -215,8 +265,11 @@ export default class InGameHUD {
                     <div v-for="buff of buffs" class="buff">
                         <img :src="buff.image" alt="buff">
                         <span>{{buff.timeLeftText}}</span>
+                        
                     </div>
                 </div>
+
+
             </div>
         </div>
 
@@ -230,7 +283,7 @@ export default class InGameHUD {
               <i class="fa-solid fa-xmark"></i>
             </button>
             <p class="title">Chọn chiêu thức</p>
-
+            
             <p>
               Chế độ (mới):
               <span class="tooltip">
@@ -245,6 +298,7 @@ export default class InGameHUD {
                 <span class="tooltiptext">Tất cả đều dùng bộ chiêu thức giống bạn</span>
               </span>
             </p>
+
 
             <div class="list">
               <div
@@ -264,26 +318,49 @@ export default class InGameHUD {
               </div>
             </div>
 
+
             <div class="change-logs">
               <p class="title">Lịch sử cập nhật</p>
 
               <p>
-              2024-09-12:
+              2025-09-12:
                 <ul>
                   <li>MỚI: Graves W  - Bom mù</li>
                   <li>MỚI: Cơ chế giảm tầm nhìn
                   <li>CẬP NHẬT: Teemo R nay có thể nảy</li>
                   <li>CẬP NHẬT: Giảm thời gian đợi Q2 của yasuo - tích cộng dồn nhanh hơn
                   <li>Cập nhật hình ảnh các bộ chiêu thức</li>
+                  <li>CẬP NHẬT: Thêm hiển thị KDA và thời gian trận đấu</li>
+                  <li>Design by LazyBucket</li>
+                  <li>Version 2.0.3</li>
                 </ul>
               </p>
             </div>
         </div>
       </div>
+      <div class="kda-display" style="position: fixed; top: 15px; right: 20px; color: white; font-size: 20px; z-index: 1000;">
+  <div class="top-hud-bar">
+  <div class="match-time">{{ matchTime }}</div>
+  <div class="kda-display">
+    🗡️ {{ kills }} / ☠️ {{ deaths }} / 🤝 {{ assists }}
+  </div>
+  <div class="settings-menu">
+    <button class="settings-btn" @click="toggleMenu">⚙️</button>
+    <div v-if="showMenu" class="dropdown">
+      <button @click="surrender">Đầu hàng</button>
+    </div>
+  </div>
+</div>
+
+  
+
+
       `,
     });
 
     this.vueInstance = this.app.mount('#InGameHUD');
+    this.app.config.globalProperties.$game = this.game;
+
 
     document.querySelector('#InGameHUD').oncontextmenu = () => false;
   }
@@ -298,71 +375,89 @@ export default class InGameHUD {
   }
 
   update() {
-    // update stats
-    const { health, maxHealth, mana, maxMana } = this.game?.player?.stats || {};
-    this.vueInstance.stats.health = ~~health?.value;
-    this.vueInstance.stats.maxHealth = ~~maxHealth?.value;
-    this.vueInstance.stats.mana = ~~mana?.value;
-    this.vueInstance.stats.maxMana = ~~maxMana?.value;
+  // update stats
+  const { health, maxHealth, mana, maxMana } = this.game?.player?.stats || {};
+  this.vueInstance.stats.health = ~~health?.value;
+  this.vueInstance.stats.maxHealth = ~~maxHealth?.value;
+  this.vueInstance.stats.mana = ~~mana?.value;
+  this.vueInstance.stats.maxMana = ~~maxMana?.value;
 
-    this.vueInstance.stats.healthPercent = Math.min(health?.value / maxHealth?.value, 1) * 100;
-    this.vueInstance.stats.manaPercent = Math.min(mana?.value / maxMana?.value, 1) * 100;
+  this.vueInstance.stats.healthPercent = Math.min(health?.value / maxHealth?.value, 1) * 100;
+  
+  // 🆕 Thêm cập nhật K/D/A
+  const player = this.game?.player;
+  this.vueInstance.kills = player?.kills ?? 0;
+  this.vueInstance.deaths = player?.deaths ?? 0;
+  this.vueInstance.assists = player?.assists ?? 0;
 
-    // update avatar
-    const { spells = [], buffs = [], avatar, isDead, deathData, canCast } = this.game?.player || {};
-    this.vueInstance.avatar = avatar?.path || '';
-    this.vueInstance.isDead = isDead;
-    this.vueInstance.reviveAfter = ~~(deathData?.reviveAfter / 1000);
+  // 🆕 Thêm cập nhật thời gian
+ // Thời gian trận (đọc từ this.game.matchTime, đã được cập nhật ở GameScene)
+const seconds = Math.floor((this.game?.matchTime ?? 0) / 1000);
+const min = String(Math.floor(seconds / 60)).padStart(2, '0');
+const sec = String(seconds % 60).padStart(2, '0');
+this.vueInstance.matchTime = `${min}:${sec}`;
 
-    // update spells
-    this.vueInstance.spells = spells
-      .filter(i => i?.image?.path)
-      .map((spell, index) => {
-        let isInternalSpell = index == 0;
-        let isSummonerSpell = index > 4;
+  
 
-        let hotKey = SpellHotKeys[index]
-          ? String.fromCharCode(SpellHotKeys[index]).toUpperCase()
-          : '';
 
-        const { disabled, image, coolDown, state, currentCooldown, name, description } =
-          spell || {};
-        return {
-          instance: spell,
+  this.vueInstance.stats.manaPercent = Math.min(mana?.value / maxMana?.value, 1) * 100;
 
-          image: image?.path,
-          disabled,
-          coolDown,
-          currentCooldown,
-          state,
-          name,
-          description,
+  // update avatar
+  const { spells = [], buffs = [], avatar, isDead, deathData, canCast } = this.game?.player || {};
+  this.vueInstance.avatar = avatar?.path || '';
+  this.vueInstance.isDead = isDead;
+  this.vueInstance.reviveAfter = ~~(deathData?.reviveAfter / 1000);
 
-          // custom properties for display
-          coolDownText: Math.ceil(currentCooldown / 1000),
-          coolDownPercent: Math.min((currentCooldown / coolDown) * 100, 100),
-          showCoolDown: currentCooldown > 0,
-          small: isInternalSpell || isSummonerSpell,
-          canCast: canCast && !isDead,
-          hotKey,
-        };
-      });
+  // update spells
+  this.vueInstance.spells = spells
+    .filter(i => i?.image?.path)
+    .map((spell, index) => {
+      let isInternalSpell = index == 0;
+      let isSummonerSpell = index > 4;
 
-    // update buffs
-    this.vueInstance.buffs = buffs
-      .filter(i => i?.image?.path)
-      .map(buff => {
-        const { image, duration, timeElapsed } = buff || {};
-        let timeLeft = duration - timeElapsed;
-        return {
-          image: image?.path,
-          duration,
-          timeElapsed,
+      let hotKey = SpellHotKeys[index]
+        ? String.fromCharCode(SpellHotKeys[index]).toUpperCase()
+        : '';
 
-          timeLeftText: Math.ceil(timeLeft / 1000),
-        };
-      });
-  }
+      const { disabled, image, coolDown, state, currentCooldown, name, description } =
+        spell || {};
+      return {
+        instance: spell,
+
+        image: image?.path,
+        disabled,
+        coolDown,
+        currentCooldown,
+        state,
+        name,
+        description,
+
+        // custom properties for display
+        coolDownText: Math.ceil(currentCooldown / 1000),
+        coolDownPercent: Math.min((currentCooldown / coolDown) * 100, 100),
+        showCoolDown: currentCooldown > 0,
+        small: isInternalSpell || isSummonerSpell,
+        canCast: canCast && !isDead,
+        hotKey,
+      };
+    });
+
+  // update buffs
+  this.vueInstance.buffs = buffs
+    .filter(i => i?.image?.path)
+    .map(buff => {
+      const { image, duration, timeElapsed } = buff || {};
+      let timeLeft = duration - timeElapsed;
+      return {
+        image: image?.path,
+        duration,
+        timeElapsed,
+
+        timeLeftText: Math.ceil(timeLeft / 1000),
+      };
+    });
+}
+
 
   destroy() {
     this.app.unmount();

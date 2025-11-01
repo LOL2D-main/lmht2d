@@ -52,22 +52,68 @@
             <h2 class="error-text"></h2>
         </div>
 
-        <div id="menu-scene">
-            <div class="background"></div>
-            <div class="logo">
-                <div class="shiny">
-                    <img src="./assets/images/others/newlogo-vi.png" alt="logo" class="logo">
-                </div>
-                <p class="p2d slide-bck-center">2D</p>
-            </div>
+        <div id="menu-scene" style="display: none;">
+  <div class="background"></div>
 
-            <button id="play-btn" class="hextech-btn">Chơi</button>
+  <!-- Góc phải hiển thị avatar và tên -->
+  <div id="menu-profile" style="position: absolute; top: 10px; right: 10px; display: flex; gap: 8px; align-items: center;">
+    <img id="menu-avatar" src="assets/images/default-avatar.png" style="width: 40px; height: 40px; border-radius: 50%; border: 2px solid white;">
+    <span id="menu-name" style="color: white; font-size: 14px; font-weight: bold;">      </span>
+  </div>
+    <div class="background"></div>
+    <div class="logo">
+        <div class="shiny">
+            <img src="./assets/images/others/newlogo-vi.png" alt="logo" class="logo">
+        </div>
+        <p class="p2d slide-bck-center">2D</p>
+    </div>
+
+    <!-- Menu chính -->
+    <button id="play-btn" class="hextech-btn">Summoner's Rift</button>
+    <button id="join-btn" class="hextech-btn">Chơi với bạn</button>
+    <div id="user-info">
+  <!-- Nếu chưa login -->
+  <button id="login-btn">Sign In / Sign Up</button>
+
+  <!-- Nếu đã login -->
+  <div id="user-avatar" class="hidden">
+    
+    <span id="display-name"></span>
+  </div>
+</div>
+
+
+</div>
+
+
+
+<!-- Popup nhập ID phòng (đặt ngoài menu-scene) -->
+<div id="join-popup" class="hidden">
+    <div class="popup-content">
+        <h2>Nhập ID phòng</h2>
+        <input type="text" id="room-id-input" maxlength="6" placeholder="Nhập ID">
+        <button id="join-room-btn">Tham gia</button>
+        <button id="close-popup-btn">Đóng</button>
 
             <button id="fullscreen-btn">
                 <i class="fas fa-expand"></i>
             </button>
         </div>
     </div>
+    <div id="kdaOverlay" style="
+  position: fixed;
+  top: 15px;
+  right: 20px;
+  color: white;
+  font-size: 20px;
+  font-family: Arial, sans-serif;
+  z-index: 9999;
+  text-shadow: 1px 1px 2px black;
+">
+ <script type="module" src="./src/main.js"></script>
+
+</div>
+
 </body>
 
 </html>

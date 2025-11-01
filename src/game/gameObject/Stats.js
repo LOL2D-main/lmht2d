@@ -20,10 +20,10 @@ export class StatsModifier {
 
 export default class Stats {
   constructor() {
-    this.maxHealth = new Stat(100);
-    this.health = new Stat(100);
-    this.maxMana = new Stat(500);
-    this.mana = new Stat(500);
+    this.maxHealth = new Stat(200);
+    this.health = new Stat(200);
+    this.maxMana = new Stat(1000);
+    this.mana = new Stat(1000);
     this.speed = new Stat(3);
     this.size = new Stat(55);
     this.height = new Stat(0);

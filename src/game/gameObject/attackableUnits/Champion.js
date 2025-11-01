@@ -22,6 +22,11 @@ export default class Champion extends AttackableUnit {
     });
 
     this.score = 0;
+    this.kills = 0;
+    this.deaths = 0;
+    this.assists = 0;
+    this._recentAttackers = new Set();
+
     this.name = preset?.name;
     this.spells = preset?.spells?.map?.(spell => new spell(this)) || [];
   }
@@ -30,6 +35,14 @@ export default class Champion extends AttackableUnit {
     super.update();
     this.spells.forEach(spell => spell.update());
   }
+    takeDamage(damage, attacker) {
+  super.takeDamage?.(damage, attacker); // gọi hàm gốc nếu có
+
+  if (attacker && attacker !== this) {
+    this._recentAttackers.add(attacker);
+    setTimeout(() => this._recentAttackers?.delete(attacker), 10000); // Xóa sau 10s
+  }
+}
 
   drawHealthBar() {
     let pos = this.position;
@@ -61,10 +74,12 @@ export default class Champion extends AttackableUnit {
       barHeight + borderWidth
     );
 
-    // score
+        // score
     fill(242, 242, 242, alpha);
     textSize(12);
     text(this.score, topleft.x + 3, topleft.y + 12);
+
+    noStroke();
 
     noStroke();
 
@@ -131,9 +146,27 @@ export default class Champion extends AttackableUnit {
     pop();
   }
 
-  die(deathData) {
-    super.die(deathData);
-    this.score--;
-    if (deathData.attacker) deathData.attacker.score++;
+ die(deathData) {
+  super.die(deathData);
+
+  this.deaths++;
+
+  if (deathData.attacker && deathData.attacker !== this) {
+    deathData.attacker.kills++;
+    deathData.attacker.score++;
   }
+
+  this._recentAttackers?.forEach(unit => {
+    if (unit !== deathData.attacker && unit !== this) {
+      unit.assists++;
+    }
+  });
+
+  this._recentAttackers?.clear?.();
+}
+
+
+
+
+
 }
